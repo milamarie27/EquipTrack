@@ -75,6 +75,36 @@ public class BorrowViewModel
 // One line on the success page: an item that was (or wasn't) sent to SMART
 public record SentItem(string Name, int Quantity, bool Ok, string Message);
 
+// Admin: one borrower in the list
+public class AdminUserRow
+{
+    public long IdNumber { get; set; }
+    public string Name { get; set; } = "";
+    public string? Section { get; set; }
+    public string? Email { get; set; }
+    public int Reserved { get; set; }
+    public int ToClaim { get; set; }
+    public int Borrowed { get; set; }
+    public int Overdue { get; set; }
+    public int Returned { get; set; }
+    public bool ReservedUnknown { get; set; }   // SMART didn't answer for this borrower's requests
+}
+
+public class AdminUsersViewModel
+{
+    public List<AdminUserRow> Users { get; set; } = new();
+    public string? LoadError { get; set; }
+}
+
+public class AdminUserViewModel
+{
+    public AdminUserRow User { get; set; } = new();
+    public string ActiveTab { get; set; } = "Reserved";
+    public Dictionary<string, int> Counts { get; set; } = new();
+    public List<EquipTrack.Data.SmartRecord> Records { get; set; } = new();
+    public string? LoadError { get; set; }
+}
+
 public class MyItemsViewModel
 {
     public static readonly string[] Tabs = { "Reserved", "To Be Claimed", "Borrowed", "Returned" };

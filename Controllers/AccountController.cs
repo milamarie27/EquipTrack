@@ -11,30 +11,42 @@ namespace EquipTrack.Controllers;
 // Borrowers only use EQUIPTRACK (SMART is for the admin). Their accounts are stored
 // in SMART, which only logs in by ID number, so EQUIPTRACK keeps an email -> ID link
 // (EmailDirectory) made at registration and asks SMART to check the password.
+// The one EQUIPTRACK admin (AdminAccount, set in settings) logs in on the same page.
 public class AccountController : Controller
 {
     private readonly SmartApiClient _smart;
     private readonly EmailDirectory _emails;
+    private readonly ProfileDirectory _profiles;
+    private readonly AdminAccount _admin;
 
-    public AccountController(SmartApiClient smart, EmailDirectory emails)
+    public AccountController(SmartApiClient smart, EmailDirectory emails, ProfileDirectory profiles, AdminAccount admin)
     {
         _smart = smart;
         _emails = emails;
+        _profiles = profiles;
+        _admin = admin;
+    }
+
+    // Where a signed-in person belongs
+    private IActionResult? HomeIfSignedIn()
+    {
+        if (User.IsInRole("Admin")) return RedirectToAction("Index", "Admin");
+        if (User.IsInRole("Borrower")) return RedirectToAction("Index", "MyItems");
+        return null;
     }
 
     // ---------- REGISTER ----------
     [HttpGet]
     public IActionResult Register()
     {
-        if (User.IsInRole("Borrower")) return RedirectToAction("Index", "MyItems");
-        return View(new RegisterViewModel());
+        return HomeIfSignedIn() ?? View(new RegisterViewModel());
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel model)
     {
-        if (ModelState.IsValid && _emails.IsEmailTaken(model.Email))
+        if (ModelState.IsValid && (_emails.IsEmailTaken(model.Email) || _admin.IsAdminEmail(model.Email)))
             ModelState.AddModelError(nameof(model.Email), "This email already has an account. Please log in.");
         if (!ModelState.IsValid) return View(model);
 
@@ -84,8 +96,7 @@ public class AccountController : Controller
     [HttpGet]
     public IActionResult Login()
     {
-        if (User.IsInRole("Borrower")) return RedirectToAction("Index", "MyItems");
-        return View(new LoginViewModel());
+        return HomeIfSignedIn() ?? View(new LoginViewModel());
     }
 
     [HttpPost]
@@ -95,6 +106,18 @@ public class AccountController : Controller
         if (!ModelState.IsValid) return View(model);
 
         const string wrong = "Wrong email or password.";
+
+        // Admin account (checked here, not in SMART)
+        if (_admin.IsAdminEmail(model.Email))
+        {
+            if (!_admin.CheckPassword(model.Password))
+            {
+                ModelState.AddModelError(nameof(model.Password), wrong);
+                return View(model);
+            }
+            await SignInAdminAsync();
+            return RedirectToAction("Index", "Admin");
+        }
 
         if (!_emails.TryGetIdNumber(model.Email, out var idNumber))
         {
@@ -130,10 +153,27 @@ public class AccountController : Controller
     // GET /Account/Status - account pages call this whenever they're shown
     // (including after pressing Back) and go to Login if this says logged out.
     [HttpGet]
-    public IActionResult Status() => Json(new { loggedIn = User.IsInRole("Borrower") });
+    public IActionResult Status() => Json(new { loggedIn = User.Identity?.IsAuthenticated == true });
+
+    private async Task SignInAdminAsync()
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.Name, "Admin"),
+            new(ClaimTypes.Email, _admin.Email),
+            new(ClaimTypes.Role, "Admin"),
+        };
+        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity));
+    }
 
     private async Task SignInAsync(string idNumber, SmartStudent person)
     {
+        // Remember name/section/email for the admin's user list
+        if (long.TryParse(idNumber, out var id))
+            await _profiles.SaveAsync(id, new Profile(
+                $"{person.FirstName} {person.LastName}".Trim(), person.Section ?? "", person.Email ?? ""));
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, person.Id.ToString()),

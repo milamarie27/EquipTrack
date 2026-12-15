@@ -1,0 +1,76 @@
+@model AdminUserViewModel
+@{
+    ViewData["Title"] = Model.User.Name;
+    ViewData["BodyClass"] = "fit-screen";
+    string Date(DateTime? d) => d?.ToString("MMM d, yyyy") ?? "—";
+}
+<div class="card fit-card">
+    <h2 class="title-row">
+        <a asp-action="Index" class="back" aria-label="Back to Users" title="Back to Users">&#8592;</a>
+        @Model.User.Name
+    </h2>
+    <p class="borrower">
+        @(string.IsNullOrEmpty(Model.User.Section) ? "" : Model.User.Section + " · ")@(Model.User.Email ?? "")
+        <span class="id-number">ID @Model.User.IdNumber</span>
+    </p>
+
+    @if (Model.LoadError != null)
+    {
+        <p class="empty">@Model.LoadError</p>
+    }
+    else
+    {
+        <div class="tabs">
+            @foreach (var tab in MyItemsViewModel.Tabs)
+            {
+                <a asp-action="Borrower" asp-route-id="@Model.User.IdNumber" asp-route-tab="@tab"
+                   class="tab @(tab == Model.ActiveTab ? "active" : "")">
+                    @tab<span class="count">@(Model.Counts.TryGetValue(tab, out var c) ? c : 0)</span>
+                </a>
+            }
+        </div>
+
+        @if (Model.Records.Count == 0)
+        {
+            <p class="empty">Nothing here.</p>
+        }
+        else
+        {
+            <div class="record-list">
+                @foreach (var r in Model.Records)
+                {
+                    <div class="record">
+                        <div class="top">
+                            <div class="item">@r.Quantity × @(r.Name ?? "Item")</div>
+                            @if (r.ReturnPending)
+                            {
+                                <span class="badge b-borrowed">Return pending</span>
+                            }
+                            else if (r.IsOverdue)
+                            {
+                                <span class="badge b-overdue">Overdue</span>
+                            }
+                            else if (r.Tab == "Returned")
+                            {
+                                var status = string.IsNullOrWhiteSpace(r.Status) ? "Returned" : r.Status.Trim();
+                                var resolved = status.StartsWith("resolv", StringComparison.OrdinalIgnoreCase);
+                                <span class="badge @(resolved ? "b-resolved" : "b-returned")">@(char.ToUpper(status[0]) + status[1..])</span>
+                            }
+                        </div>
+                        <div class="meta">
+                            <div>@(r.ReturnPending ? "Issued" : "Requested"): @Date(r.Requested)</div>
+                            @if (r.Tab != "Returned" && r.Due != null)
+                            {
+                                <div class="@(r.IsOverdue ? "overdue" : "")">Due: @Date(r.Due)</div>
+                            }
+                            @if (r.Tab == "Returned")
+                            {
+                                <div>Returned: @Date(r.Returned)</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>

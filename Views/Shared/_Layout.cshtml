@@ -1,5 +1,7 @@
 @{
-    var isBorrower = User.IsInRole("Borrower");}
+    var isAdmin = User.IsInRole("Admin");
+    var isBorrower = User.IsInRole("Borrower") || isAdmin;   // signed in (shows Log out and the logout check)
+}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +15,7 @@
     <header>
         <div>
             <h1>EQUIPTRACK</h1>
-            <p>School Equipment Borrowing</p>
+            <p>@(isAdmin ? "Admin" : "School Equipment Borrowing")</p>
         </div>
         @if (isBorrower)
         {

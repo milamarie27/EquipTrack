@@ -1,7 +1,18 @@
 using EquipTrack.Data;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
+// Make an admin password hash:  dotnet run -- --hash-password "the password"
+if (args.Length == 2 && args[0] == "--hash-password")
+{
+    Console.WriteLine(AdminAccount.Hash(args[1]));
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Admin login settings on this PC (not in git). In Docker they come from .env instead.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddControllersWithViews();
 
@@ -18,6 +29,10 @@ builder.Services.AddHttpClient<SmartApiClient>(http =>
 
 // Email -> SMART ID number links, so people can log in with email (App_Data/accounts.json)
 builder.Services.AddSingleton<EmailDirectory>();
+
+// Borrowers' names/sections for the admin page (App_Data/profiles.json), and the admin account
+builder.Services.AddSingleton<ProfileDirectory>();
+builder.Services.AddSingleton<AdminAccount>();
 
 // Login cookie for students (accounts themselves are in SMART)
 builder.Services

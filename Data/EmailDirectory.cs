@@ -28,6 +28,12 @@ public class EmailDirectory
         lock (_sync) return _byEmail.TryGetValue(Normalize(email), out idNumber);
     }
 
+    // Every email -> ID link (for the admin page)
+    public Dictionary<string, long> All()
+    {
+        lock (_sync) return new Dictionary<string, long>(_byEmail);
+    }
+
     public bool IsEmailTaken(string email)
     {
         lock (_sync) return _byEmail.ContainsKey(Normalize(email));

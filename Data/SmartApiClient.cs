@@ -155,6 +155,35 @@ public class SmartApiClient
         return new SmartResult<List<SmartRecord>>(true, "", all);
     }
 
+    // ---------- GET /api/record/list?filter={borrowed|returned|pending} ----------
+    // Every borrower's records (for the admin page). Includes name and section.
+    public async Task<SmartResult<List<SmartPendingRecord>>> GetRecordListAsync(string filter)
+    {
+        return await SendAsync(() => _http.GetAsync($"api/record/list?filter={filter}"), async res =>
+        {
+            if (!res.IsSuccessStatusCode)
+                return new SmartResult<List<SmartPendingRecord>>(false,
+                    await ReadMessageAsync(res, "Could not load the borrow records."), null);
+            var rows = await res.Content.ReadFromJsonAsync<List<SmartPendingRecord>>() ?? new();
+            return new SmartResult<List<SmartPendingRecord>>(true, "", rows);
+        }, msg => new SmartResult<List<SmartPendingRecord>>(false, msg, null));
+    }
+
+    // ---------- GET /api/borrow/reserved/{studentId} ----------
+    // One borrower's requests and approved-but-unclaimed items (for the admin page).
+    public async Task<SmartResult<List<SmartRecord>>> GetReservedAsync(long studentId)
+    {
+        return await SendAsync(() => _http.GetAsync($"api/borrow/reserved/{studentId}"), async res =>
+        {
+            if (!res.IsSuccessStatusCode)
+                return new SmartResult<List<SmartRecord>>(false,
+                    await ReadMessageAsync(res, "Could not load requests."), null);
+            var rows = await res.Content.ReadFromJsonAsync<List<SmartRecord>>() ?? new();
+            foreach (var r in rows) r.Tab = r.HasRecord ? "To Be Claimed" : "Reserved";
+            return new SmartResult<List<SmartRecord>>(true, "", rows);
+        }, msg => new SmartResult<List<SmartRecord>>(false, msg, null));
+    }
+
     // ---------- POST /api/borrow/return/{borrowId} ----------
     // Same call the SMART app makes. Reason 5 = "Done Using": SMART sets the borrow to
     // "returnpending" and the admin confirms it in the Pending Return tab.
@@ -280,11 +309,14 @@ public class SmartRecord
     }
 }
 
-// One row from SMART's /api/record/list?filter=pending (admin's Pending Return list)
+// One row from SMART's /api/record/list?filter=borrowed|returned|pending (every
+// borrower's records, as the SMART admin sees them)
 public class SmartPendingRecord
 {
-    [JsonPropertyName("id")]          public int Id { get; set; }
-    [JsonPropertyName("id_number")]   public long? IdNumber { get; set; }
+    [JsonPropertyName("id")]           public int Id { get; set; }
+    [JsonPropertyName("id_number")]    public long? IdNumber { get; set; }
+    [JsonPropertyName("name")]         public string? BorrowerName { get; set; }
+    [JsonPropertyName("year_section")] public string? Section { get; set; }
     [JsonPropertyName("issued_item")] public string? IssuedItem { get; set; }
     [JsonPropertyName("quantity")]    public int Quantity { get; set; }
     [JsonPropertyName("date_issued")] public string? DateIssued { get; set; }

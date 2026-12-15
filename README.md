@@ -29,6 +29,33 @@ returns.
    **Return**. The item shows "Return pending" until the admin confirms it in
    SMART.
 
+## Admin
+
+One admin account logs in on the normal Login page and sees:
+
+- **Users:** every borrower (EquipTrack accounts plus anyone in SMART's records),
+  with their section, email and how many items are Reserved, To Be Claimed,
+  Borrowed (overdue shown in red) and Returned. A search box filters the list.
+- **One user:** tap a user to see their items in the same tabs students see.
+
+The admin pages are view-only. They only read from SMART, and approving requests
+and confirming returns still happens in SMART.
+
+The admin login is kept out of git:
+
+| Where | File | Settings |
+|---|---|---|
+| `dotnet run` on a PC | `appsettings.Local.json` | `Admin:Email`, `Admin:PasswordHash` |
+| Docker | `.env` next to `compose.yaml` | `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` |
+
+To set or change the password, make a hash and put it in that file:
+
+```
+dotnet run -- --hash-password "new password"
+```
+
+If no admin is set, admin login is turned off.
+
 ## How it connects to SMART
 
 | What the student does | SMART API call |

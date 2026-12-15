@@ -4,3 +4,6 @@ obj/
 *.user
 *.suo
 App_Data/accounts.json
+App_Data/profiles.json
+appsettings.Local.json
+.env

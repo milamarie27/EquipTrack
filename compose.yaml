@@ -11,6 +11,10 @@
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
       Smart__BaseUrl: "http://smart-api"
+      # Admin login: set ADMIN_EMAIL and ADMIN_PASSWORD_HASH in a .env file next to
+      # this one (not in git). Make the hash with: dotnet run -- --hash-password "..."
+      Admin__Email: "${ADMIN_EMAIL:-}"
+      Admin__PasswordHash: "${ADMIN_PASSWORD_HASH:-}"
 
     volumes:
       - equiptrack-data:/app/App_Data

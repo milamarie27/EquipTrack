@@ -1,0 +1,71 @@
+@model AdminUsersViewModel
+@{
+    ViewData["Title"] = "Users";
+    ViewData["BodyClass"] = "fit-screen";
+}
+<div class="card fit-card">
+    <h2 class="title-row">
+        Users
+        @if (Model.LoadError == null)
+        {
+            <span class="count-pill">@Model.Users.Count</span>
+        }
+    </h2>
+
+    @if (Model.LoadError != null)
+    {
+        <p class="empty">@Model.LoadError</p>
+    }
+    else if (Model.Users.Count == 0)
+    {
+        <p class="empty">No borrowers yet.</p>
+    }
+    else
+    {
+        <input type="search" id="userSearch" class="item-search" placeholder="Search by name, section, email or ID..."
+               autocomplete="off" aria-label="Search users" />
+        <div class="record-list">
+            <p class="empty" id="noUser" hidden>No users match your search.</p>
+            @foreach (var u in Model.Users)
+            {
+                <a asp-action="Borrower" asp-route-id="@u.IdNumber" class="record user-row"
+                   data-search="@($"{u.Name} {u.Section} {u.Email} {u.IdNumber}".ToLowerInvariant())">
+                    <div class="top">
+                        <div class="item">@u.Name</div>
+                        @if (u.Overdue > 0)
+                        {
+                            <span class="badge b-overdue">@u.Overdue overdue</span>
+                        }
+                    </div>
+                    <div class="meta">
+                        @(string.IsNullOrEmpty(u.Section) ? "" : u.Section + " · ")@(u.Email ?? $"ID {u.IdNumber}")
+                    </div>
+                    <div class="chips">
+                        <span class="chip @(u.Reserved > 0 ? "on" : "")">Reserved <b>@(u.ReservedUnknown ? "?" : u.Reserved)</b></span>
+                        <span class="chip @(u.ToClaim > 0 ? "on" : "")">To Be Claimed <b>@(u.ReservedUnknown ? "?" : u.ToClaim)</b></span>
+                        <span class="chip @(u.Borrowed > 0 ? "on" : "")">Borrowed <b>@u.Borrowed</b></span>
+                        <span class="chip">Returned <b>@u.Returned</b></span>
+                    </div>
+                </a>
+            }
+        </div>
+    }
+</div>
+
+<script>
+    (function () {
+        var search = document.getElementById('userSearch');
+        if (!search) return;
+        var none = document.getElementById('noUser');
+        search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase();
+            var shown = 0;
+            document.querySelectorAll('.user-row').forEach(function (row) {
+                var match = row.dataset.search.indexOf(q) !== -1;
+                row.hidden = !match;
+                if (match) shown++;
+            });
+            none.hidden = shown !== 0;
+        });
+    })();
+</script>

@@ -50,7 +50,7 @@ public class SmartApiClient
         {
             if (!res.IsSuccessStatusCode)
                 return new SmartResult<List<SmartItem>>(false,
-                    await ReadMessageAsync(res, "Could not load items from SMART."), null);
+                    await ReadMessageAsync(res, "Could not load the equipment list."), null);
 
             var items = await res.Content.ReadFromJsonAsync<List<SmartItem>>() ?? new();
             return new SmartResult<List<SmartItem>>(true, "", items);
@@ -91,7 +91,7 @@ public class SmartApiClient
         };
         return await SendAsync(() => _http.PostAsJsonAsync("api/borrow/borrow", body), async res =>
             new SmartResult(res.IsSuccessStatusCode,
-                await ReadMessageAsync(res, res.IsSuccessStatusCode ? "Request sent." : "SMART did not accept the request.")),
+                await ReadMessageAsync(res, res.IsSuccessStatusCode ? "Request sent." : "Your request could not be sent. Please try again.")),
             msg => new SmartResult(false, msg));
     }
 
@@ -109,7 +109,7 @@ public class SmartApiClient
             {
                 if (!res.IsSuccessStatusCode)
                     return new SmartResult<List<SmartRecord>>(false,
-                        await ReadMessageAsync(res, "Could not load your items from SMART."), null);
+                        await ReadMessageAsync(res, "Could not load your items."), null);
                 var rows = await res.Content.ReadFromJsonAsync<List<SmartRecord>>() ?? new();
                 return new SmartResult<List<SmartRecord>>(true, "", rows);
             }, msg => new SmartResult<List<SmartRecord>>(false, msg, null));
@@ -164,14 +164,14 @@ public class SmartApiClient
         var body = new { returnReasonId = 5 };
         return await SendAsync(() => _http.PostAsJsonAsync($"api/borrow/return/{borrowId}", body), async res =>
             new SmartResult(res.IsSuccessStatusCode,
-                await ReadMessageAsync(res, res.IsSuccessStatusCode ? "Returned." : "SMART did not accept the return.")),
+                await ReadMessageAsync(res, res.IsSuccessStatusCode ? "Returned." : "Your return could not be sent. Please try again.")),
             msg => new SmartResult(false, msg));
     }
 
     // ---------- helpers ----------
 
     // Runs the HTTP call and turns "SMART is not running" into a friendly message
-    private const string Unreachable = "Can't connect to SMART right now. Please try again later.";
+    private const string Unreachable = "Can't connect to the server right now. Please try again later.";
 
     private async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> call,
         Func<HttpResponseMessage, Task<T>> handle, Func<string, T> onFail)
@@ -198,7 +198,7 @@ public class SmartApiClient
         catch (Exception) { /* not JSON */ }
 
         return res.StatusCode == HttpStatusCode.NotFound
-            ? "SMART could not find that address. Check Smart:BaseUrl."
+            ? "Something went wrong. Please try again later."
             : fallback;
     }
 

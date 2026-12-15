@@ -8,8 +8,12 @@
     <h2 class="title-row">
         Dashboard
         <a asp-controller="Borrow" asp-action="Index" class="icon-btn" aria-label="Borrow equipment" data-tip="Borrow equipment">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-                <path d="M12 5v14M5 12h14" />
+            @* Borrowing icon: a box being handed over into an open hand *@
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="8" y="2.5" width="8" height="7" rx="1" />
+                <path d="M12 2.5v3" />
+                <path d="M2 14h3l3.5-1.5h4a1.5 1.5 0 0 1 0 3H10" />
+                <path d="M12.5 15.5l5.3-2.4a1.6 1.6 0 0 1 1.9 2.4L15.5 20H8l-3-1.5H2" />
             </svg>
         </a>
     </h2>
@@ -51,7 +55,13 @@
             <div class="record">
                 <div class="top">
                     <div class="item">@r.Quantity × @(r.Name ?? "Item")</div>
-                    <span class="badge b-@r.Tab.ToLowerInvariant().Replace(" ", "")">@(string.IsNullOrWhiteSpace(r.Status) ? r.Tab : r.Status)</span>
+                    @if (r.Tab == "Returned")
+                    {
+                        // Shows the status the admin chose in SMART: "Returned" or "Resolved"
+                        var status = string.IsNullOrWhiteSpace(r.Status) ? "Returned" : r.Status.Trim();
+                        var resolved = status.StartsWith("resolv", StringComparison.OrdinalIgnoreCase);
+                        <span class="badge @(resolved ? "b-resolved" : "b-returned")">@(char.ToUpper(status[0]) + status[1..])</span>
+                    }
                 </div>
                 <div class="meta">
                     <div>@(r.ReturnPending ? "Issued" : "Requested"): @Date(r.Requested)</div>

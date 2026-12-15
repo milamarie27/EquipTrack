@@ -153,6 +153,7 @@ body.fit-screen .submit-bar { position: static; padding-bottom: 0; }
 .b-tobeclaimed { background: #efe6ff; color: #5b2d91; }
 .b-borrowed { background: #fff2d6; color: #7a5200; }
 .b-returned { background: #e1f5e6; color: #1f6b35; }
+.b-resolved { background: #ececec; color: #444; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 480px) {

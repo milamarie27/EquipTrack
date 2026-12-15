@@ -2,9 +2,17 @@
 @{
     ViewData["Title"] = "Dashboard";
     string Date(DateTime? d) => d?.ToString("MMM d, yyyy") ?? "—";
+    ViewData["BodyClass"] = "fit-screen";   // card fills the screen; only the list scrolls
 }
-<div class="card">
-    <h2>Dashboard</h2>
+<div class="card fit-card">
+    <h2 class="title-row">
+        Dashboard
+        <a asp-controller="Borrow" asp-action="Index" class="icon-btn" aria-label="Borrow equipment" data-tip="Borrow equipment">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                <path d="M12 5v14M5 12h14" />
+            </svg>
+        </a>
+    </h2>
     @if (TempData["Info"] != null)
     {
         <p class="claim">@TempData["Info"]</p>
@@ -37,7 +45,8 @@
     }
     else
     {
-        foreach (var r in Model.Records)
+        <div class="record-list">
+        @foreach (var r in Model.Records)
         {
             <div class="record">
                 <div class="top">
@@ -81,9 +90,8 @@
                 }
             </div>
         }
+        </div>
     }
-
-    <a asp-controller="Borrow" asp-action="Index" class="btn">Borrow equipment</a>
 </div>
 
 @if (Model.ActiveTab == "To Be Claimed" && Model.LoadError == null && Model.Records.Count > 0)

@@ -1,8 +1,9 @@
 @model BorrowViewModel
 @{
     ViewData["Title"] = "Borrow";
+    ViewData["BodyClass"] = "fit-screen";   // page fills one screen; only the product box scrolls
 }
-<form asp-action="Index" method="post" class="card">
+<form asp-action="Index" method="post" class="card fit-card">
     <h2 class="title-row">
         <a asp-controller="MyItems" asp-action="Index" class="back" aria-label="Back to Dashboard" title="Back to Dashboard">&#8592;</a>
         Borrow Equipment
@@ -64,8 +65,6 @@
             <button type="submit" class="btn">Submit Request</button>
         </div>
     }
-
-    <p class="note">Your request is sent to SMART. Wait for it to be approved before claiming the items.</p>
 </form>
 
 <script>

@@ -59,6 +59,17 @@ input[readonly] { background: #f2f2f2; color: #555; }
 /* Products scroll inside their own box, so the Submit button stays close */
 .item-box { max-height: min(60vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid #e3e3e3; border-radius: 12px; background: #fafafa; }
 .item-card[hidden] { display: none; }
+
+/* Borrow page and Dashboard fill exactly one screen: the white card reaches the
+   bottom, and only the box inside it (products / records) scrolls, never the page */
+body.fit-screen { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+body.fit-screen main { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; padding-bottom: 16px; }
+body.fit-screen .fit-card { flex: 1; min-height: 0; display: flex; flex-direction: column; margin-bottom: 0; }
+body.fit-screen .fit-card > * { flex-shrink: 0; }
+body.fit-screen .item-box { flex: 1 1 auto; min-height: 180px; max-height: none; }
+body.fit-screen .record-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.record-list .record:last-child { margin-bottom: 0; }
+body.fit-screen .submit-bar { position: static; padding-bottom: 0; }
 /* Submit stays visible at the bottom of the screen */
 .submit-bar { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 4px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #eee; margin-top: 12px; }
 .submit-bar .picked-count { margin-top: 8px; }
@@ -92,6 +103,16 @@ input[readonly] { background: #f2f2f2; color: #555; }
 .back { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%;
         border: 1px solid #1c1c1c; color: #1c1c1c; text-decoration: none; font-size: 1.2rem; line-height: 1; }
 .back:hover { background: #f0f0f0; }
+
+/* Round icon button in a card title (Dashboard "+"), with a label on hover */
+.icon-btn { position: relative; margin-left: auto; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 40px; width: 40px; height: 40px;
+            border-radius: 50%; background: #1c1c1c; color: #fff; text-decoration: none; }
+.icon-btn:hover { background: #000; }
+.icon-btn:focus-visible { outline: 2px solid #1c1c1c; outline-offset: 2px; }
+.icon-btn::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; padding: 6px 10px; border-radius: 8px;
+                   background: #1c1c1c; color: #fff; font-size: .8rem; font-weight: 600; white-space: nowrap; pointer-events: none;
+                   opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s; }
+.icon-btn:hover::after, .icon-btn:focus-visible::after { opacity: 1; transform: none; }
 
 /* Pop-up (To Be Claimed) */
 .popup { width: min(340px, calc(100% - 32px)); border: 0; border-radius: 16px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.25); }

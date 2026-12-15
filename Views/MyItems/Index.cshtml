@@ -48,7 +48,7 @@
                     <div>@(r.ReturnPending ? "Issued" : "Requested"): @Date(r.Requested)</div>
                     @if (r.Tab == "Reserved")
                     {
-                        <div>Waiting for approval. Once approved, claim it at <strong>@Config["Equiptrack:ClaimLocation"]</strong>.</div>
+                        <div>Waiting for the admin to approve your request.</div>
                     }
                     @if (r.Tab == "To Be Claimed")
                     {
@@ -85,3 +85,25 @@
 
     <a asp-controller="Borrow" asp-action="Index" class="btn">Borrow equipment</a>
 </div>
+
+@if (Model.ActiveTab == "To Be Claimed" && Model.LoadError == null && Model.Records.Count > 0)
+{
+    <dialog id="claimPopup" class="popup" aria-labelledby="claimTitle">
+        <div class="popup-icon">&#10004;</div>
+        <h3 id="claimTitle">Your request was approved!</h3>
+        <p>You can now claim
+            @(Model.Records.Count == 1 ? "your item" : $"your {Model.Records.Count} items") at</p>
+        <p class="popup-place">@Config["Equiptrack:ClaimLocation"]</p>
+        <form method="dialog">
+            <button type="submit" class="btn">OK</button>
+        </form>
+    </dialog>
+    <script>
+        (function () {
+            var d = document.getElementById('claimPopup');
+            if (d && d.showModal) d.showModal();
+            // Tap outside the box to close it
+            d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+        })();
+    </script>
+}

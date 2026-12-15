@@ -18,13 +18,17 @@
     }
     else
     {
-        <p class="step">1. Tap the equipment you want (you can pick more than one)</p>
+        <p class="step">Tap the equipment you want (you can pick more than one)</p>
+        <input type="search" id="itemSearch" class="item-search" placeholder="Search equipment..."
+               autocomplete="off" aria-label="Search equipment" />
+        <div class="item-box">
+        <p class="empty" id="noMatch" hidden>No equipment matches your search.</p>
         <div class="item-grid">
             @foreach (var item in Model.Items)
             {
                 var out_ = item.Stock <= 0;
                 var picked = !out_ && Model.ItemIds.Contains(item.Id);
-                <div class="item-card @(out_ ? "out" : "")">
+                <div class="item-card @(out_ ? "out" : "")" data-name="@item.Name.ToLowerInvariant()">
                     <label class="pick">
                         <input type="checkbox" name="ItemIds" value="@item.Id"
                                @(picked ? "checked" : "") @(out_ ? "disabled" : "") />
@@ -50,14 +54,12 @@
                 </div>
             }
         </div>
+        </div>
 
-        <p class="step">2. When will you return them?</p>
-        <label asp-for="DueDate"></label>
-        <input asp-for="DueDate" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
-        <span asp-validation-for="DueDate" class="error"></span>
-
-        <p class="picked-count" id="pickedCount"></p>
-        <button type="submit" class="btn">Submit Request</button>
+        <div class="submit-bar">
+            <p class="picked-count" id="pickedCount"></p>
+            <button type="submit" class="btn">Submit Request</button>
+        </div>
     }
 
     <a asp-controller="MyItems" asp-action="Index" class="btn secondary">Back to Dashboard</a>
@@ -77,6 +79,27 @@
         }
 
         boxes.forEach(function (b) { b.addEventListener('change', updateCount); });
+
+        // Search: hide cards whose name doesn't contain the typed text.
+        // Hidden cards stay selected, so searching never loses a pick.
+        var search = document.getElementById('itemSearch');
+        var noMatch = document.getElementById('noMatch');
+        var box = document.querySelector('.item-box');
+        if (search) {
+            search.addEventListener('input', function () {
+                var q = search.value.trim().toLowerCase();
+                var shown = 0;
+                document.querySelectorAll('.item-card').forEach(function (card) {
+                    var match = card.dataset.name.indexOf(q) !== -1;
+                    card.hidden = !match;
+                    if (match) shown++;
+                });
+                noMatch.hidden = shown !== 0;
+                box.scrollTop = 0;
+            });
+            // Enter in the search box shouldn't submit the request
+            search.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+        }
 
         // − / + buttons: keep quantity between 1 and the item's stock
         document.querySelectorAll('.step-btn').forEach(function (btn) {

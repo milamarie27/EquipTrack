@@ -26,7 +26,7 @@ public class BorrowController : Controller
     [HttpGet]
     public async Task<IActionResult> Index(int? item)
     {
-        var model = new BorrowViewModel { DueDate = DateTime.Today.AddDays(3) };
+        var model = new BorrowViewModel();
         if (item.HasValue) model.ItemIds.Add(item.Value);
         await FillFormAsync(model);
         return View(model);
@@ -60,9 +60,6 @@ public class BorrowController : Controller
                 ModelState.AddModelError("", $"{item.Name}: quantity is too high.");
         }
 
-        if (model.DueDate.HasValue && model.DueDate.Value.Date < DateTime.Today)
-            ModelState.AddModelError(nameof(model.DueDate), "Due date cannot be in the past.");
-
         if (!long.TryParse(User.FindFirstValue("IdNumber"), out var studentId))
             ModelState.AddModelError("", "Your session is out of date. Please log out and log in again.");
 
@@ -72,7 +69,7 @@ public class BorrowController : Controller
         var sent = new List<SentItem>();
         foreach (var (item, qty) in selected)
         {
-            var result = await _smart.CreateRequestAsync(studentId, item.Id, qty, model.DueDate!.Value);
+            var result = await _smart.CreateRequestAsync(studentId, item.Id, qty);
             sent.Add(new SentItem(item.Name, qty, result.Ok, result.Message));
         }
 

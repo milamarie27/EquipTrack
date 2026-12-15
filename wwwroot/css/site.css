@@ -55,6 +55,14 @@ input[readonly] { background: #f2f2f2; color: #555; }
 /* Borrow page: picture cards */
 .borrower { font-size: .88rem; color: #555; margin: -6px 0 4px; }
 .step { font-weight: 700; font-size: .92rem; margin: 18px 0 10px; }
+.item-search { margin-bottom: 10px; }
+/* Products scroll inside their own box, so the Submit button stays close */
+.item-box { max-height: min(60vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid #e3e3e3; border-radius: 12px; background: #fafafa; }
+.item-card[hidden] { display: none; }
+/* Submit stays visible at the bottom of the screen */
+.submit-bar { position: sticky; bottom: 0; z-index: 2; background: #fff; padding: 4px 0 calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #eee; margin-top: 12px; }
+.submit-bar .picked-count { margin-top: 8px; }
+.submit-bar .btn { margin-top: 8px; }
 .item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .item-card { border: 2px solid #e3e3e3; border-radius: 14px; padding: 8px; text-align: center; background: #fff; position: relative; }
 .item-card .pick { display: block; margin: 0; font-weight: 400; cursor: pointer; }

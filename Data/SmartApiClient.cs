@@ -79,14 +79,14 @@ public class SmartApiClient
     // ---------- POST /api/borrow/borrow ----------
     // Same call the SMART mobile app makes (BorrowController.CreateBorrow in SMART).
     // SMART saves it with status 3 (reserved) and notifies the admin.
-    public async Task<SmartResult> CreateRequestAsync(long studentId, int itemId, int quantity, DateTime dueDate)
+    // No deadline is sent: the admin sets the due date in SMART.
+    public async Task<SmartResult> CreateRequestAsync(long studentId, int itemId, int quantity)
     {
         var body = new
         {
             studentId,
             itemId,
             quantity,
-            deadline = dueDate.ToString("yyyy-MM-dd"),
             statusId = 3,   // required by SMART's model; SMART always saves 3 anyway
         };
         return await SendAsync(() => _http.PostAsJsonAsync("api/borrow/borrow", body), async res =>

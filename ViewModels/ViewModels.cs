@@ -59,11 +59,6 @@ public class BorrowViewModel
     public List<int> ItemIds { get; set; } = new();
     public Dictionary<int, int> Quantities { get; set; } = new();
 
-    [Required(ErrorMessage = "Please choose a due date.")]
-    [DataType(DataType.Date)]
-    [Display(Name = "Due Date")]
-    public DateTime? DueDate { get; set; }
-
     // Filled by the controller, not by the form
     [ValidateNever]
     public List<EquipTrack.Data.SmartItem> Items { get; set; } = new();

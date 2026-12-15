@@ -1,29 +1,79 @@
-# EQUIPTRACK
+# EquipTrack
 
-A borrowing page for S.M.A.R.T. Students open it by scanning a QR code or
-following a link, so they can borrow equipment without installing the SMART app.
+EquipTrack is a web page where students borrow equipment from S.M.A.R.T.
+Students open it by scanning a QR code or following a link. They don't need to
+install the SMART mobile app. It works on phones and on computers.
 
-EQUIPTRACK has no database and no admin side. Everything goes to SMART's API:
+EquipTrack has no database and no admin pages of its own. Accounts, items and
+borrow records are all stored in SMART, and EquipTrack reads and writes them
+through SMART's API. The admin keeps using SMART to approve requests and confirm
+returns.
 
-| What the student does | SMART API used |
+## What students can do
+
+1. **Create an account** with their name, section, email and password.
+2. **Log in** with their email and password.
+3. **Borrow items.** They search or scroll the equipment list, pick one or more
+   items, set a quantity for each and send the request. The admin sets the due
+   date in SMART.
+4. **Track their items** in four tabs on the home page (My Items):
+
+   | Tab | Meaning |
+   |---|---|
+   | Reserved | Request sent, waiting for the admin to approve it |
+   | To Be Claimed | Approved; pick it up at the claim location |
+   | Borrowed | In the student's hands. Overdue items are flagged |
+   | Returned | Returned and confirmed by the admin |
+
+5. **Mark an item as returned.** After bringing an item back, the student taps
+   **Return**. The item shows "Return pending" until the admin confirms it in
+   SMART.
+
+## How it connects to SMART
+
+| What the student does | SMART API call |
 |---|---|
 | Create an account | `POST /api/auth/signup` |
-| Log in (ID number + password) | `POST /api/auth/login` |
-| See equipment and stock | `GET /api/items` (`id` = borrowlist id) |
-| Submit a borrow request | `POST /api/borrow/request` |
+| Log in | `POST /api/auth/login` |
+| See items and stock | `GET /api/items` |
+| See item pictures | `GET /api/items/{id}/pic` |
+| Send a borrow request (one call per item) | `POST /api/borrow/borrow` |
+| See their own items | `GET /api/borrow/reserved/{id}`, `/borrowed/{id}`, `/returned/{id}` |
+| See returns waiting for confirmation | `GET /api/record/list?filter=pending` |
+| Mark an item returned | `POST /api/borrow/return/{borrowId}` |
 
-The admin approves requests in SMART (`/Home/borrow`, REQUEST tab).
+All of these calls are in [Data/SmartApiClient.cs](Data/SmartApiClient.cs).
 
-> **Note:** the SMART server at `192.168.3.32:8084` does not have
-> `/api/borrow/request` yet (it returns 404). Until SMART has a route for creating
-> borrow requests, submitting the form shows an error. When the route is known,
-> change it in `Data/SmartApiClient.cs` (`CreateRequestAsync`).
+### Email login
 
-## Settings (`appsettings.json`)
+SMART only lets people log in with a numeric ID number. Students don't enter one,
+so when someone registers, EquipTrack:
 
-| Setting | What it does |
-|---|---|
-| `Smart:BaseUrl` | SMART's address, e.g. `http://192.168.3.32:8084` |
+1. Makes a random 9-digit ID that starts with 9, so it doesn't clash with real
+   student IDs.
+2. Creates the account in SMART with that ID.
+3. Saves the email and ID pair in `App_Data/accounts.json`.
+
+When a student logs in, EquipTrack looks up their ID from their email, and SMART
+checks the password. The file holds no passwords.
+
+> **Important:** `App_Data/accounts.json` is not in git because it holds personal
+> data. Back it up. If it is lost, students can't log in with their email any
+> more, even though their accounts still exist in SMART.
+
+## Requirements
+
+- [.NET 10 SDK](https://dotnet.microsoft.com/download)
+- A running SMART server that this computer can reach
+
+## Settings
+
+Change these in `appsettings.json`:
+
+| Setting | What it does | Example |
+|---|---|---|
+| `Smart:BaseUrl` | SMART's address | `http://192.168.3.32:8084` |
+| `Equiptrack:ClaimLocation` | Where students pick up and return items. It appears on the borrow, success and My Items pages | `Innovaire Building, Room 2` |
 
 ## Run it
 
@@ -31,25 +81,39 @@ The admin approves requests in SMART (`/Home/borrow`, REQUEST tab).
 dotnet run
 ```
 
-It listens on port 5080 on all network addresses. On this PC open
-`http://localhost:5080`. On phones connected to the same Wi-Fi open
-`http://<this PC's IP>:5080` (find the IP with `ipconfig`). Put that address in
-the QR code. If phones can't connect, allow port 5080 through Windows Firewall.
+EquipTrack listens on port **5080** on all network addresses.
+
+- On this computer, open `http://localhost:5080`.
+- On phones connected to the same Wi-Fi, open `http://<this computer's IP>:5080`.
+  To find the IP, run `ipconfig`. Use this address in the QR code.
+- If phones can't connect, allow port 5080 through Windows Firewall.
+
+If SMART is down, students see "Can't connect to SMART right now" and nothing
+breaks.
 
 ## Project layout
 
 ```
-Controllers/   AccountController  - register, login, logout (through SMART)
-               BorrowController   - borrow form (items from SMART, request sent to SMART)
-Data/          SmartApiClient     - all calls to SMART's API
-ViewModels/    form models
-Views/         Razor pages
-wwwroot/css/   site.css
+Controllers/
+  AccountController.cs   register, log in, log out
+  BorrowController.cs    borrow page, item pictures, request success page
+  MyItemsController.cs   My Items tabs and the Return button
+Data/
+  SmartApiClient.cs      every call to SMART's API
+  EmailDirectory.cs      email -> SMART ID lookup (App_Data/accounts.json)
+ViewModels/              form and page models
+Views/                   Razor pages (Account, Borrow, MyItems, shared layout)
+wwwroot/css/site.css     styles
+Program.cs               startup: SMART client, login cookie, picture cache
 ```
 
 ## Security notes
 
-- Passwords are checked by SMART; EQUIPTRACK never stores them.
-- All forms use anti-forgery tokens.
-- The site runs on plain HTTP, like SMART. Passwords are readable on the
-  network while they travel. For real use, set up HTTPS.
+- SMART checks every password. EquipTrack never stores passwords.
+- Students stay logged in through a cookie that lasts 8 hours and renews while
+  they use the site.
+- Every form has an anti-forgery token.
+- SMART doesn't check who owns a borrow record when an item is returned, so
+  EquipTrack lets students return only items in their own Borrowed list.
+- The site uses plain HTTP, like SMART does. Passwords can be read on the network
+  while they travel. Set up HTTPS before real use.

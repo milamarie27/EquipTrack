@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+.vs/
+.git/
+
+*.user
+*.suo
+
+App_Data/accounts.json

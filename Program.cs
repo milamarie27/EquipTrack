@@ -34,6 +34,27 @@ builder.Services.AddAuthorization();
 var app = builder.Build();
 
 app.UseStaticFiles();
+
+// Don't let the browser keep copies of pages. Otherwise, after logging out,
+// pressing Back shows the account pages again from the browser's cache.
+// (CSS and item pictures still cache: static files are served above, and the
+// picture action sets its own Cache-Control.)
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        var headers = context.Response.Headers;
+        if (string.IsNullOrEmpty(headers.CacheControl))
+        {
+            headers.CacheControl = "no-store, no-cache, must-revalidate";
+            headers.Pragma = "no-cache";
+            headers.Expires = "0";
+        }
+        return Task.CompletedTask;
+    });
+    await next();
+});
+
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

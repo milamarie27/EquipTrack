@@ -30,5 +30,43 @@
     <main>
         @RenderBody()
     </main>
+
+    @if (isBorrower)
+    {
+        <script>
+            // After logging out, pressing Back can show an account page the browser
+            // kept. Each time an account page is shown, ask the server whether we're
+            // still logged in; if not, hide the page and go to Login.
+            (function () {
+                var loginUrl = '@Url.Action("Login", "Account")';
+                function check() {
+                    fetch('@Url.Action("Status", "Account")', { cache: 'no-store', credentials: 'same-origin' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (s) {
+                            if (!s.loggedIn) {
+                                document.documentElement.style.visibility = 'hidden';
+                                window.location.replace(loginUrl);
+                            }
+                        })
+                        .catch(function () { /* offline: leave the page as is */ });
+                }
+                window.addEventListener('pageshow', function (e) {
+                    if (e.persisted) {
+                        // Restored from memory: hide it until the check says it's OK
+                        document.documentElement.style.visibility = 'hidden';
+                        fetch('@Url.Action("Status", "Account")', { cache: 'no-store', credentials: 'same-origin' })
+                            .then(function (r) { return r.json(); })
+                            .then(function (s) {
+                                if (s.loggedIn) window.location.reload();
+                                else window.location.replace(loginUrl);
+                            })
+                            .catch(function () { window.location.reload(); });
+                    } else {
+                        check();
+                    }
+                });
+            })();
+        </script>
+    }
 </body>
 </html>

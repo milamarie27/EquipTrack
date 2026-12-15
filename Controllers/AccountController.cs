@@ -121,8 +121,16 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        // Ask the browser to drop any pages it cached, so Back can't show them
+        Response.Headers["Clear-Site-Data"] = "\"cache\"";
         return RedirectToAction(nameof(Login));
     }
+
+    // ---------- STATUS ----------
+    // GET /Account/Status - account pages call this whenever they're shown
+    // (including after pressing Back) and go to Login if this says logged out.
+    [HttpGet]
+    public IActionResult Status() => Json(new { loggedIn = User.IsInRole("Borrower") });
 
     private async Task SignInAsync(string idNumber, SmartStudent person)
     {

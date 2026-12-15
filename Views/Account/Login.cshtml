@@ -1,0 +1,24 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Log In";
+}
+<div class="card narrow">
+    <form asp-action="Login" method="post">
+        <h2>Log In</h2>
+        @if (TempData["Info"] != null)
+        {
+            <p class="note">@TempData["Info"]</p>
+        }
+
+        <label asp-for="Email"></label>
+        <input asp-for="Email" type="email" autocomplete="username" />
+        <span asp-validation-for="Email" class="error"></span>
+
+        <label asp-for="Password"></label>
+        <input asp-for="Password" autocomplete="current-password" />
+        <span asp-validation-for="Password" class="error"></span>
+
+        <button type="submit" class="btn">Log In</button>
+        <p class="note">No account yet? <a asp-action="Register">Create one</a></p>
+    </form>
+</div>

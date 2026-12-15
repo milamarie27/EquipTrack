@@ -1,0 +1,37 @@
+@model List<SentItem>
+@{
+    ViewData["Title"] = "Request Submitted";
+    var ok = Model.Where(s => s.Ok).ToList();
+    var failed = Model.Where(s => !s.Ok).ToList();
+}
+<div class="card success">
+    <div class="check">&#10004;</div>
+    <h2>Request Submitted</h2>
+
+    @if (ok.Count > 0)
+    {
+        <p>You requested:</p>
+        <ul class="sent-list">
+            @foreach (var s in ok)
+            {
+                <li><strong>@s.Quantity × @s.Name</strong></li>
+            }
+        </ul>
+    }
+
+    @if (failed.Count > 0)
+    {
+        <p class="error">These could not be sent:</p>
+        <ul class="sent-list failed">
+            @foreach (var s in failed)
+            {
+                <li><strong>@s.Quantity × @s.Name</strong> — @s.Message</li>
+            }
+        </ul>
+    }
+
+    <p class="note">Your request was sent to SMART for approval.</p>
+    <p class="claim">Once approved, claim it at <strong>@Config["Equiptrack:ClaimLocation"]</strong></p>
+    <a asp-controller="MyItems" asp-action="Index" asp-route-tab="Reserved" class="btn">Go to Dashboard</a>
+    <a asp-action="Index" class="btn secondary">Borrow more items</a>
+</div>

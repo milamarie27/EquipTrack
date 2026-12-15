@@ -1,0 +1,34 @@
+@{
+    var isBorrower = User.IsInRole("Borrower");}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1c1c1c" />
+    <title>@(ViewData["Title"] ?? "EQUIPTRACK") - EQUIPTRACK</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <div>
+            <h1>EQUIPTRACK</h1>
+            <p>School Equipment Borrowing</p>
+        </div>
+        @if (isBorrower)
+        {
+            <div class="user">
+                <div>@User.Identity?.Name</div>
+                <div class="email">@User.FindFirstValue(ClaimTypes.Email)</div>
+                <form asp-controller="Account" asp-action="Logout" method="post">
+                    <button type="submit" class="link light">Log out</button>
+                </form>
+            </div>
+        }
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+</body>
+</html>

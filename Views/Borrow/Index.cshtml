@@ -1,0 +1,92 @@
+@model BorrowViewModel
+@{
+    ViewData["Title"] = "Borrow";
+}
+<form asp-action="Index" method="post" class="card">
+    <h2>Borrow Equipment</h2>
+    <p class="borrower">@Model.BorrowerInfo</p>
+
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+
+    @if (Model.LoadError != null)
+    {
+        <p class="empty">@Model.LoadError</p>
+    }
+    else if (Model.Items.Count == 0)
+    {
+        <p class="empty">No equipment is available right now.</p>
+    }
+    else
+    {
+        <p class="step">1. Tap the equipment you want (you can pick more than one)</p>
+        <div class="item-grid">
+            @foreach (var item in Model.Items)
+            {
+                var out_ = item.Stock <= 0;
+                var picked = !out_ && Model.ItemIds.Contains(item.Id);
+                <div class="item-card @(out_ ? "out" : "")">
+                    <label class="pick">
+                        <input type="checkbox" name="ItemIds" value="@item.Id"
+                               @(picked ? "checked" : "") @(out_ ? "disabled" : "") />
+                        <div class="pic">
+                            <span>@(item.Name.Length > 0 ? item.Name[0] : '?')</span>
+                            @if (item.HasImage)
+                            {
+                                <img src="@Url.Action("Pic", new { id = item.Id })" alt="@item.Name" loading="lazy" onerror="this.remove()" />
+                            }
+                        </div>
+                        <div class="name">@item.Name</div>
+                        <div class="stock">@(out_ ? "Out of stock" : $"{item.Stock} available")</div>
+                    </label>
+                    @if (!out_)
+                    {
+                        <div class="qty">
+                            <button type="button" class="step-btn" data-step="-1" aria-label="Fewer @item.Name">−</button>
+                            <input type="number" name="Quantities[@item.Id]" value="@Model.QuantityFor(item.Id)"
+                                   min="1" max="@item.Stock" inputmode="numeric" aria-label="How many @item.Name" />
+                            <button type="button" class="step-btn" data-step="1" aria-label="More @item.Name">+</button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <p class="step">2. When will you return them?</p>
+        <label asp-for="DueDate"></label>
+        <input asp-for="DueDate" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="DueDate" class="error"></span>
+
+        <p class="picked-count" id="pickedCount"></p>
+        <button type="submit" class="btn">Submit Request</button>
+    }
+
+    <a asp-controller="MyItems" asp-action="Index" class="btn secondary">Back to Dashboard</a>
+    <p class="claim">To be claimed at <strong>@Config["Equiptrack:ClaimLocation"]</strong></p>
+    <p class="note">Your request is sent to SMART. Wait for it to be approved before claiming the items.</p>
+</form>
+
+<script>
+    (function () {
+        var boxes = document.querySelectorAll('.item-card input[type=checkbox]');
+        var counter = document.getElementById('pickedCount');
+
+        function updateCount() {
+            if (!counter) return;
+            var n = Array.prototype.filter.call(boxes, function (b) { return b.checked; }).length;
+            counter.textContent = n === 0 ? 'No items selected yet' : n + (n === 1 ? ' item selected' : ' items selected');
+        }
+
+        boxes.forEach(function (b) { b.addEventListener('change', updateCount); });
+
+        // − / + buttons: keep quantity between 1 and the item's stock
+        document.querySelectorAll('.step-btn').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var input = btn.parentElement.querySelector('input');
+                var v = (parseInt(input.value, 10) || 1) + parseInt(btn.dataset.step, 10);
+                input.value = Math.max(1, Math.min(parseInt(input.max, 10) || v, v));
+            });
+        });
+
+        updateCount();
+    })();
+</script>

@@ -1,0 +1,39 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Create Account";
+}
+<form asp-action="Register" method="post" class="card narrow">
+    <h2>Create Account</h2>
+    <div asp-validation-summary="ModelOnly" class="error"></div>
+
+    <label asp-for="FirstName"></label>
+    <input asp-for="FirstName" placeholder="e.g. Juan" autocomplete="given-name" />
+    <span asp-validation-for="FirstName" class="error"></span>
+
+    <label asp-for="MiddleName"></label>
+    <input asp-for="MiddleName" placeholder="Optional" autocomplete="additional-name" />
+    <span asp-validation-for="MiddleName" class="error"></span>
+
+    <label asp-for="LastName"></label>
+    <input asp-for="LastName" placeholder="e.g. Dela Cruz" autocomplete="family-name" />
+    <span asp-validation-for="LastName" class="error"></span>
+
+    <label asp-for="Email"></label>
+    <input asp-for="Email" type="email" autocomplete="email" />
+    <span asp-validation-for="Email" class="error"></span>
+
+    <label asp-for="Section"></label>
+    <input asp-for="Section" placeholder="e.g. BSIT 3-A, Faculty, Staff" />
+    <span asp-validation-for="Section" class="error"></span>
+
+    <label asp-for="Password"></label>
+    <input asp-for="Password" placeholder="At least 6 characters" autocomplete="new-password" />
+    <span asp-validation-for="Password" class="error"></span>
+
+    <label asp-for="ConfirmPassword"></label>
+    <input asp-for="ConfirmPassword" autocomplete="new-password" />
+    <span asp-validation-for="ConfirmPassword" class="error"></span>
+
+    <button type="submit" class="btn">Create Account</button>
+    <p class="note">Already have an account? <a asp-action="Login">Log in</a></p>
+</form>

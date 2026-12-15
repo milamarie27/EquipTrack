@@ -1,0 +1,87 @@
+@model MyItemsViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    string Date(DateTime? d) => d?.ToString("MMM d, yyyy") ?? "—";
+}
+<div class="card">
+    <h2>Dashboard</h2>
+    @if (TempData["Info"] != null)
+    {
+        <p class="claim">@TempData["Info"]</p>
+    }
+
+    <div class="tabs">
+        @foreach (var tab in MyItemsViewModel.Tabs)
+        {
+            <a asp-action="Index" asp-route-tab="@tab" class="tab @(tab == Model.ActiveTab ? "active" : "")">
+                @tab<span class="count">@(Model.Counts.TryGetValue(tab, out var c) ? c : 0)</span>
+            </a>
+        }
+    </div>
+
+    @if (Model.LoadError != null)
+    {
+        <p class="empty">@Model.LoadError</p>
+    }
+    else if (Model.Records.Count == 0)
+    {
+        <p class="empty">
+            @(Model.ActiveTab switch
+            {
+                "Reserved" => "No pending requests.",
+                "To Be Claimed" => "Nothing waiting to be claimed.",
+                "Borrowed" => "You have nothing borrowed right now.",
+                _          => "No returned items yet.",
+            })
+        </p>
+    }
+    else
+    {
+        foreach (var r in Model.Records)
+        {
+            <div class="record">
+                <div class="top">
+                    <div class="item">@r.Quantity × @(r.Name ?? "Item")</div>
+                    <span class="badge b-@r.Tab.ToLowerInvariant().Replace(" ", "")">@(string.IsNullOrWhiteSpace(r.Status) ? r.Tab : r.Status)</span>
+                </div>
+                <div class="meta">
+                    <div>@(r.ReturnPending ? "Issued" : "Requested"): @Date(r.Requested)</div>
+                    @if (r.Tab == "Reserved")
+                    {
+                        <div>Waiting for approval. Once approved, claim it at <strong>@Config["Equiptrack:ClaimLocation"]</strong>.</div>
+                    }
+                    @if (r.Tab == "To Be Claimed")
+                    {
+                        <div class="claim">Approved! Claim it at <strong>@Config["Equiptrack:ClaimLocation"]</strong></div>
+                    }
+                    @if (r.Tab != "Returned" && r.Due != null)
+                    {
+                        <div class="@(r.IsOverdue ? "overdue" : "")">
+                            Due: @Date(r.Due)@(r.IsOverdue ? " — overdue" : "")
+                        </div>
+                    }
+                    @if (r.Tab == "Returned")
+                    {
+                        <div>Returned: @Date(r.Returned)</div>
+                    }
+                    @if (r.ReturnPending)
+                    {
+                        <div>Waiting for the admin to confirm your return.</div>
+                    }
+                </div>
+                @if (r.Tab == "Borrowed" && !r.ReturnPending)
+                {
+                    <div class="return-row">
+                        <p class="return-hint">Tap after you bring it back to <strong>@Config["Equiptrack:ClaimLocation"]</strong>.</p>
+                        <form asp-action="Return" asp-route-id="@r.Id" method="post"
+                              onsubmit="return confirm('Return this item?');">
+                            <button type="submit" class="btn small">Return</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+    }
+
+    <a asp-controller="Borrow" asp-action="Index" class="btn">Borrow equipment</a>
+</div>
